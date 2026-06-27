@@ -1,0 +1,60 @@
+# Production stack for running the chatapp images pulled from Docker Hub.
+# Copy this file (and a .env next to it) onto the VM, then: docker compose up -d
+#
+# Only the frontend is exposed publicly (port 80). The frontend's nginx
+# reverse-proxies /api and /ws to the backend over the internal compose network.
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE}          # e.g. youruser/chatapp-frontend:latest
+    ports:
+      - "80:80"                        # browser entrypoint
+    environment:
+      BACKEND_URL: http://backend:8080 # reach the backend by its service name
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    image: ${BACKEND_IMAGE}           # e.g. youruser/chatapp-backend:latest
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://chatapp:chatapp@postgres:5432/chatapp?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-prod}
+      # Optional image uploads: set GCS_BUCKET and mount a service-account key.
+      # Without GCS, POST /uploads returns 503 (text/group/chat all still work).
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    # Not published — backend stays internal; the frontend proxies to it.
+    # For debugging you can temporarily add:  ports: ["8080:8080"]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: chatapp
+      POSTGRES_PASSWORD: chatapp
+      POSTGRES_DB: chatapp
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # persists groups/messages across restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatapp"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

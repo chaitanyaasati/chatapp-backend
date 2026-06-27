@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go version *)",
+      "Bash(git mv *)",
+      "Bash(mv migrations/*.sql internal/db/migrations/)",
+      "Bash(go mod *)",
+      "Bash(go build *)",
+      "Bash(go vet *)",
+      "Bash(gofmt -l .)",
+      "Bash(gofmt -w internal/handlers/handlers.go)",
+      "Bash(docker version *)",
+      "Bash(echo \"exit=$?\")",
+      "Bash(brew services *)",
+      "Read(//Users/chaitanyaasati/Documents/github_repo/chatapp_repo/chatapp-frontend/**)",
+      "Bash(npm install *)"
+    ]
+  }
+}
